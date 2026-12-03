@@ -243,6 +243,7 @@ footer{font-size:11.5px;color:var(--muted);text-align:center;padding:10px 16px 3
 .eco .neg b{color:#b3261e}
 .eco ul{list-style:none;padding:0;margin:10px 0}.eco li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
 .eco li .n{font-weight:700}.eco li .l{color:var(--muted);font-size:12px;margin-top:2px}
+.eco .brin{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--muted)}.eco .brin span{flex:1}.eco .brin input{width:96px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px}.eco .brin button{border:0;background:var(--brand);color:#fff;border-radius:8px;padding:7px 10px;font-weight:700}
 .eco .note{font-size:11.5px;color:var(--muted)}
 
 
@@ -1007,18 +1008,25 @@ function card(w){const d=data(w);if(!d.L.length)return '';
  <div class="crow"><span>Total gasto</span><b>${money(d.pd)} <small style="font-weight:400;color:var(--muted)">≈ ${brl(d.pd*d.rate)}</small></b></div>
  <div class="crow ${d.us<0?'r':''}"><span>Economizado nos EUA <small style="color:var(--muted)">(vs. preço normal)</small></span><b>${sign(d.us,money)}</b></div>
  <div class="crow ${d.br<0?'r':''}"><span>Economizado vs. Brasil</span><b>${sign(d.br,brl)}</b></div>
- <div class="cnote2">Câmbio ${brl(d.rate)}${d.np?` · ⚠️ ${d.np} ${d.np>1?'compras':'compra'} sem preço pago (fora da conta)`:''}${(d.L.length-d.np)>d.usN||(d.L.length-d.np)>d.brN?' · alguns itens sem preço de referência':''}</div>
- <button type="button" class="ecoopen" style="margin-top:8px;border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px">Ver por produto · ajustar câmbio</button></div>`}
+ <div class="cnote2">Câmbio ${brl(d.rate)}${d.np?` · ⚠️ ${d.np} ${d.np>1?'compras':'compra'} sem preço pago (fora da conta)`:''}${(d.L.length-d.np)>d.brN?` · ⚠️ ${(d.L.length-d.np)-d.brN} sem preço do Brasil: toque abaixo para incluir`:''}</div>
+ <button type="button" class="ecoopen" style="margin-top:8px;border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px">Ver por produto · incluir preço do Brasil · câmbio</button></div>`}
 function sheet(){const d=data(curW);
  $('#ecobody').innerHTML=`<div class="big"><div class="bx"><small>Total gasto</small><b>${money(d.pd)}</b><small>≈ ${brl(d.pd*d.rate)}</small></div><div class="bx${d.us<0?' neg':''}"><small>Economizado nos EUA</small><b>${sign(d.us,money)}</b><small>vs. preço normal (${d.usN} itens)</small></div><div class="bx${d.br<0?' neg':''}" style="grid-column:1/-1"><small>Economizado vs. comprar no Brasil</small><b>${sign(d.br,brl)}</b><small>${d.brN} itens com preço do Brasil na lista</small></div></div>
- <ul>${d.rows.map(r=>`<li><div class="n">${esc(r.i.t)}${r.q>1?' ×'+r.q:''}</div><div class="l">${r.none?'Preço pago não informado':`Pago ${money(r.v.p*r.q)} (≈ ${brl(r.v.p*r.q*d.rate)})${r.su!=null?' · EUA: '+(r.su>=0?'economizou ':'pagou a mais ')+money(Math.abs(r.su)):''}${r.sb!=null?' · Brasil (ref. '+brl(r.bv*r.q)+'): '+(r.sb>=0?'economizou ':'pagou a mais ')+brl(Math.abs(r.sb)):' · sem preço do Brasil'}`}</div></li>`).join('')}</ul>
+ <ul>${d.rows.map(r=>`<li><div class="n">${esc(r.i.t)}${r.q>1?' ×'+r.q:''}</div><div class="l">${r.none?'Preço pago não informado':`Pago ${money(r.v.p*r.q)} (≈ ${brl(r.v.p*r.q*d.rate)})${r.su!=null?' · EUA: '+(r.su>=0?'economizou ':'pagou a mais ')+money(Math.abs(r.su)):''}${r.sb!=null?' · Brasil (ref. '+brl(r.bv*r.q)+'): '+(r.sb>=0?'economizou ':'pagou a mais ')+brl(Math.abs(r.sb)):''}`}</div><div class="brin"><span>🇧🇷 Preço no Brasil (unidade)</span><input class="ebr" data-id="${r.i.id}" inputmode="decimal" placeholder="R$ 0,00" value="${r.bv?String(r.bv.toFixed(2)).replace('.',','):''}"><button type="button" class="ebrok" data-id="${r.i.id}">OK</button></div><div class="brin"><span>💵 Preço normal nos EUA (unidade)</span><input class="eus" data-id="${r.i.id}" inputmode="decimal" placeholder="US$ 0,00" value="${r.i.usd?String(r.i.usd.toFixed(2)).replace('.',','):''}"><button type="button" class="eusok" data-id="${r.i.id}">OK</button></div></li>`).join('')}</ul>
  <p class="note">Brasil: quando a lista tem uma faixa de preço, usa o meio da faixa. EUA: compara com o preço normal anotado na lista. Itens sem referência ficam fora do total.</p>`}
+function setBr(id,val){const it=getItem(id)||ITEMS.find(x=>String(x.id)===String(id));if(it)id=it.id;if(!it)return;const n=pn(String(val||'').replace(/[^\d.,]/g,''));const txt=n?'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' (informado por mim)':'';
+ const c=custom.find(x=>x.id===id);if(c){c.br=txt;saveC()}else{cedit[id]=Object.assign({},cedit[id]||{},{br:txt});if(!txt&&cedit[id])delete cedit[id].br;saveE2();try{syncChanged()}catch(e){}}
+ rebuild();sheet();showToast(n?'🇧🇷 Preço no Brasil salvo':'Preço no Brasil apagado')}
+function setUs(id,val){const it=ITEMS.find(x=>String(x.id)===String(id));if(!it)return;id=it.id;const n=pn(String(val||'').replace(/[^\d.,]/g,''));
+ const c=custom.find(x=>x.id===id);if(c){c.usd=n||null;saveC()}else{cedit[id]=Object.assign({},cedit[id]||{},{usd:n||null});saveE2();try{syncChanged()}catch(e){}}
+ rebuild();sheet();showToast(n?'💵 Preço normal nos EUA salvo':'Preço nos EUA apagado')}
 function open(w){curW=w;$('#eco_r').value=String(cfg.r).replace('.',',');$('#eco_i').value=String(cfg.i).replace('.',',');sheet();$('#ecosheet').classList.add('show')}
 const upd=()=>{const r=pn($('#eco_r').value||''),i=parseFloat(($('#eco_i').value||'').replace(',','.'));if(r)cfg.r=r;if(isFinite(i)&&i>=0)cfg.i=i;try{localStorage.setItem(RK,JSON.stringify(cfg))}catch(e){}sheet()};
 const close=()=>{$('#ecosheet').classList.remove('show');try{render()}catch(e){}};
 $('#closeeco').addEventListener('click',close);
 $('#ecosheet').addEventListener('click',e=>{if(e.target.id==='ecosheet')close()});
-$('#eco_r').addEventListener('input',upd);$('#eco_i').addEventListener('input',upd);
+$('#eco_r').addEventListener('input',upd);$('#ecobody').addEventListener('click',e=>{const u=e.target.closest('.eusok');if(u){const inp=$('#ecobody').querySelector(`.eus[data-id="${u.dataset.id}"]`);setUs(u.dataset.id,inp?inp.value:'');return}const b=e.target.closest('.ebrok');if(b){const inp=$('#ecobody').querySelector(`.ebr[data-id="${b.dataset.id}"]`);setBr(b.dataset.id,inp?inp.value:'')}});
+$('#ecobody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('eus')){e.preventDefault();setUs(e.target.dataset.id,e.target.value);return}if(e.key==='Enter'&&e.target.classList.contains('ebr')){e.preventDefault();setBr(e.target.dataset.id,e.target.value)}});$('#eco_i').addEventListener('input',upd);
 $('#list').addEventListener('click',e=>{if(e.target.closest('.ecoopen')){e.stopPropagation();open(curW)}},true);
 return {card:w=>{curW=w;return card(w)}}})();
 function closeBuy(){$('#buysheet').classList.remove('show');buyId=null}
